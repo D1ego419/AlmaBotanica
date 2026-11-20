@@ -2,10 +2,14 @@ package cl.almabotanica.app;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.View;
 import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -67,12 +71,37 @@ public class CatalogActivity extends AppCompatActivity {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
         });
 
-        findViewById(R.id.chipInterior).setOnClickListener(v -> filtrar(1));
-        findViewById(R.id.chipExterior).setOnClickListener(v -> filtrar(2));
-        findViewById(R.id.chipArboles).setOnClickListener(v -> filtrar(3));
-        findViewById(R.id.chipFlor).setOnClickListener(v -> filtrar(4));
-        findViewById(R.id.chipSuculentas).setOnClickListener(v -> filtrar(5));
-        findViewById(R.id.chipTodas).setOnClickListener(v -> adapter.actualizarLista(plantasDisponibles));
+        findViewById(R.id.chipInterior).setOnClickListener(v -> {
+            animateButtonClick(v);
+            actualizarEstiloChips((TextView) v);
+            filtrar(1);
+        });
+        findViewById(R.id.chipExterior).setOnClickListener(v -> {
+            animateButtonClick(v);
+            actualizarEstiloChips((TextView) v);
+            filtrar(2);
+        });
+        findViewById(R.id.chipArboles).setOnClickListener(v -> {
+            animateButtonClick(v);
+            actualizarEstiloChips((TextView) v);
+            filtrar(3);
+        });
+        findViewById(R.id.chipFlor).setOnClickListener(v -> {
+            animateButtonClick(v);
+            actualizarEstiloChips((TextView) v);
+            filtrar(4);
+        });
+        findViewById(R.id.chipSuculentas).setOnClickListener(v -> {
+            animateButtonClick(v);
+            actualizarEstiloChips((TextView) v);
+            filtrar(5);
+        });
+        findViewById(R.id.chipTodas).setOnClickListener(v -> {
+            animateButtonClick(v);
+            actualizarEstiloChips((TextView) v);
+            animateRecyclerView();
+            adapter.actualizarLista(plantasDisponibles);
+        });
     }
 
     @Override
@@ -89,6 +118,42 @@ public class CatalogActivity extends AppCompatActivity {
                 filtradas.add(p);
             }
         }
+        animateRecyclerView();
         adapter.actualizarLista(filtradas);
+    }
+
+    private void animateButtonClick(View view) {
+        view.animate().scaleX(0.92f).scaleY(0.92f).setDuration(80).withEndAction(() -> {
+            view.animate().scaleX(1f).scaleY(1f).setDuration(80).start();
+        }).start();
+    }
+
+    private void actualizarEstiloChips(TextView chipActivo) {
+        TextView[] chips = {
+                findViewById(R.id.chipExterior),
+                findViewById(R.id.chipInterior),
+                findViewById(R.id.chipArboles),
+                findViewById(R.id.chipFlor),
+                findViewById(R.id.chipSuculentas),
+                findViewById(R.id.chipTodas)
+        };
+
+        for (TextView chip : chips) {
+            if (chip == chipActivo) {
+                chip.setBackgroundResource(R.drawable.bg_menu_button);
+                chip.setTextColor(Color.WHITE);
+                chip.setTypeface(null, Typeface.BOLD);
+            } else {
+                chip.setBackgroundResource(R.drawable.bg_input);
+                chip.setTextColor(Color.parseColor("#2D3B2D"));
+                chip.setTypeface(null, Typeface.NORMAL);
+            }
+        }
+    }
+
+    private void animateRecyclerView() {
+        RecyclerView rvPlants = findViewById(R.id.rvPlants);
+        rvPlants.setAlpha(0.2f);
+        rvPlants.animate().alpha(1f).setDuration(300).start();
     }
 }

@@ -66,13 +66,22 @@ public class InactivePlantAdapter extends RecyclerView.Adapter<InactivePlantAdap
             try {
                 holder.imgPlant.setImageURI(Uri.parse(planta.urlImagen));
             } catch (Exception e) {
-                holder.imgPlant.setImageResource(R.drawable.bg_image_placeholder);
+                setPlantImageDefault(holder.imgPlant, planta.nombreComun);
             }
         } else {
-            holder.imgPlant.setImageResource(R.drawable.bg_image_placeholder);
+            setPlantImageDefault(holder.imgPlant, planta.nombreComun);
         }
 
         holder.itemView.setOnClickListener(v -> listener.onPlantClick(planta));
+    }
+
+    private void setPlantImageDefault(ImageView imageView, String nombre) {
+        String lower = nombre != null ? nombre.toLowerCase() : "";
+        if (lower.contains("monstera") || lower.contains("cardenal")) {
+            imageView.setImageResource(R.drawable.ma);
+        } else {
+            imageView.setImageResource(R.drawable.ros);
+        }
     }
 
     @Override
