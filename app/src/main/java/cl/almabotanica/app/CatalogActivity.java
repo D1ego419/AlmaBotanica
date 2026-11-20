@@ -14,6 +14,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -109,6 +110,18 @@ public class CatalogActivity extends AppCompatActivity {
         super.onResume();
         plantasDisponibles = db.obtenerPlantas(true);
         adapter.actualizarLista(plantasDisponibles);
+
+        FirebaseFirestore.getInstance().collection("plantas")
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    if (!queryDocumentSnapshots.isEmpty()) {
+                        List<Planta> plantasCloud = queryDocumentSnapshots.toObjects(Planta.class);
+                        if (plantasCloud != null && !plantasCloud.isEmpty()) {
+                            plantasDisponibles = plantasCloud;
+                            adapter.actualizarLista(plantasDisponibles);
+                        }
+                    }
+                });
     }
 
     private void filtrar(int idCat) {

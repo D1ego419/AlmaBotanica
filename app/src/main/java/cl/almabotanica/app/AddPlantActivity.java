@@ -9,6 +9,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 public class AddPlantActivity extends AppCompatActivity {
 
@@ -77,8 +78,16 @@ public class AddPlantActivity extends AppCompatActivity {
             );
 
             if (db.insertarPlanta(nuevaPlanta) > 0) {
-                Toast.makeText(this, "Especie guardada", Toast.LENGTH_SHORT).show();
-                finish();
+                FirebaseFirestore.getInstance().collection("plantas")
+                        .add(nuevaPlanta)
+                        .addOnSuccessListener(documentReference -> {
+                            Toast.makeText(this, "Especie guardada en la nube y local", Toast.LENGTH_SHORT).show();
+                            finish();
+                        })
+                        .addOnFailureListener(e -> {
+                            Toast.makeText(this, "Guardado local OK", Toast.LENGTH_SHORT).show();
+                            finish();
+                        });
             } else {
                 Toast.makeText(this, "Error al guardar", Toast.LENGTH_SHORT).show();
             }

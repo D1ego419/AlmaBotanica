@@ -11,6 +11,9 @@ public class Planta {
     public int idCategoria;
     public int idUsuario;
 
+    public Planta() {
+    }
+
     public Planta(int idPlanta, String nombreComun, String nombreCientifico, int stock,
                   int precio, int estadoLogico, String urlImagen, int idCategoria, int idUsuario) {
         this.idPlanta = idPlanta;

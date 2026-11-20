@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "943255608144",
+    "project_id": "almabotanicaapp",
+    "storage_bucket": "almabotanicaapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:943255608144:android:0bc772c1e97870792c2a55",
+        "android_client_info": {
+          "package_name": "cl.almabotanica.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCQ_mxarYkKG-YgHIMc1LsrqoftI_HvYUg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
