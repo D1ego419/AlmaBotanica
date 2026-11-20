@@ -45,13 +45,23 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void intentarIngresar() {
-        String rut = etUser.getText().toString().trim();
+        String rutIngresado = etUser.getText().toString().trim();
         String pass = etPass.getText().toString().trim();
 
-        if (rut.isEmpty() || pass.isEmpty()) {
+        if (rutIngresado.isEmpty() || pass.isEmpty()) {
             Toast.makeText(this, "Complete RUT y contraseña", Toast.LENGTH_SHORT).show();
             return;
         }
+
+        if (!rutIngresado.equalsIgnoreCase("admin") && !rutIngresado.contains("@")) {
+            String limpio = rutIngresado.replace(".", "").replace("-", "");
+            if (limpio.length() < 7 || limpio.length() > 9) {
+                Toast.makeText(this, "RUT incompleto o inválido", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+
+        String rut = formatearRut(rutIngresado);
 
         Usuario usuario = db.validarUsuario(rut, pass);
         if (usuario != null) {
@@ -67,6 +77,21 @@ public class MainActivity extends AppCompatActivity {
                         Toast.makeText(this, "Credenciales incorrectas", Toast.LENGTH_SHORT).show();
                     });
         }
+    }
+
+    private String formatearRut(String rut) {
+        if (rut == null) return "";
+        rut = rut.trim();
+        if (rut.equalsIgnoreCase("admin") || rut.contains("@")) {
+            return rut;
+        }
+        String limpio = rut.replace(".", "").replace("-", "");
+        if (limpio.length() > 1) {
+            String cuerpo = limpio.substring(0, limpio.length() - 1);
+            String dv = limpio.substring(limpio.length() - 1);
+            return cuerpo + "-" + dv;
+        }
+        return rut;
     }
 
     private void guardarSesionYEntrar(Usuario usuario) {
