@@ -66,10 +66,10 @@ public class InactivePlantAdapter extends RecyclerView.Adapter<InactivePlantAdap
             try {
                 holder.imgPlant.setImageURI(Uri.parse(planta.urlImagen));
             } catch (Exception e) {
-                holder.imgPlant.setImageResource(R.drawable.image_6);
+                holder.imgPlant.setImageResource(R.drawable.bg_image_placeholder);
             }
         } else {
-            holder.imgPlant.setImageResource(R.drawable.image_6);
+            holder.imgPlant.setImageResource(R.drawable.bg_image_placeholder);
         }
 
         holder.itemView.setOnClickListener(v -> listener.onPlantClick(planta));

@@ -94,69 +94,85 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/etSearch">
 
-                <!-- Fila 1 -->
                 <TextView
+                    android:id="@+id/chipExterior"
                     android:layout_width="0dp"
                     android:layout_height="32dp"
                     android:layout_columnWeight="1"
                     android:layout_margin="3dp"
                     android:background="@drawable/bg_input"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
                     android:text="Planta de Exterior"
                     android:textColor="#2D3B2D"
                     android:textSize="10sp" />
 
                 <TextView
+                    android:id="@+id/chipInterior"
                     android:layout_width="0dp"
                     android:layout_height="32dp"
                     android:layout_columnWeight="1"
                     android:layout_margin="3dp"
                     android:background="@drawable/bg_input"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
                     android:text="Planta de Interior"
                     android:textColor="#2D3B2D"
                     android:textSize="10sp" />
 
                 <TextView
+                    android:id="@+id/chipArboles"
                     android:layout_width="0dp"
                     android:layout_height="32dp"
                     android:layout_columnWeight="1"
                     android:layout_margin="3dp"
                     android:background="@drawable/bg_input"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
                     android:text="Árboles"
                     android:textColor="#2D3B2D"
                     android:textSize="10sp" />
 
-                <!-- Fila 2 -->
                 <TextView
+                    android:id="@+id/chipFlor"
                     android:layout_width="0dp"
                     android:layout_height="32dp"
                     android:layout_columnWeight="1"
                     android:layout_margin="3dp"
                     android:background="@drawable/bg_input"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
                     android:text="Flor de Temporada"
                     android:textColor="#2D3B2D"
                     android:textSize="10sp" />
 
                 <TextView
+                    android:id="@+id/chipSuculentas"
                     android:layout_width="0dp"
                     android:layout_height="32dp"
                     android:layout_columnWeight="1"
                     android:layout_margin="3dp"
                     android:background="@drawable/bg_input"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
                     android:text="Suculentas/Cactus"
                     android:textColor="#2D3B2D"
                     android:textSize="10sp" />
 
                 <TextView
+                    android:id="@+id/chipTodas"
                     android:layout_width="0dp"
                     android:layout_height="32dp"
                     android:layout_columnWeight="1"
                     android:layout_margin="3dp"
                     android:background="@drawable/bg_menu_button"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
                     android:text="Ver todas"
                     android:textColor="#FFFFFF"

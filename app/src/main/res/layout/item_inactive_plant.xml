@@ -29,7 +29,7 @@
                 android:layout_height="match_parent"
                 android:contentDescription="Planta inactiva"
                 android:scaleType="centerCrop"
-                android:src="@drawable/plant_placeholder" />
+                android:src="@drawable/bg_image_placeholder" />
         </androidx.cardview.widget.CardView>
 
         <!-- Nombre -->

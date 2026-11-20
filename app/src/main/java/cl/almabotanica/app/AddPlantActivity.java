@@ -34,7 +34,7 @@ public class AddPlantActivity extends AppCompatActivity {
         SharedPreferences prefs = getSharedPreferences("SesionAlmaBotanica", MODE_PRIVATE);
         int idUsuarioActual = prefs.getInt("id_usuario", 1);
 
-        CardView btnUploadImage = findViewById(R.id.btnUploadImage);
+        FrameLayout btnUploadImage = findViewById(R.id.btnUploadImage);
         EditText etCommonName = findViewById(R.id.etCommonName);
         EditText etScientificName = findViewById(R.id.etScientificName);
         EditText etPrice = findViewById(R.id.etPrice);
