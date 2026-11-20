@@ -8,12 +8,14 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.firebase.auth.FirebaseAuth;
 
 public class MainActivity extends AppCompatActivity {
 
     private DatabaseHelper db;
     private EditText etUser;
     private EditText etPass;
+    private FirebaseAuth mAuth;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -21,6 +23,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         db = new DatabaseHelper(this);
+        mAuth = FirebaseAuth.getInstance();
         etUser = findViewById(R.id.usuario_field);
         etPass = findViewById(R.id.contrasena_field);
         ImageView plantPot = findViewById(R.id.plant_pot);
@@ -52,17 +55,29 @@ public class MainActivity extends AppCompatActivity {
 
         Usuario usuario = db.validarUsuario(rut, pass);
         if (usuario != null) {
-            SharedPreferences prefs = getSharedPreferences("SesionAlmaBotanica", MODE_PRIVATE);
-            prefs.edit()
-                    .putInt("id_usuario", usuario.idUsuario)
-                    .putInt("id_rol", usuario.idRol)
-                    .putString("nombre", usuario.nombre)
-                    .apply();
-
-            startActivity(new Intent(this, MenuActivity.class));
-            finish();
+            guardarSesionYEntrar(usuario);
         } else {
-            Toast.makeText(this, "Credenciales incorrectas", Toast.LENGTH_SHORT).show();
+            String email = rut.contains("@") ? rut : rut + "@almabotanica.cl";
+            mAuth.signInWithEmailAndPassword(email, pass)
+                    .addOnSuccessListener(authResult -> {
+                        Usuario usuarioCloud = new Usuario(1, rut, "Usuario Nube", pass, 1);
+                        guardarSesionYEntrar(usuarioCloud);
+                    })
+                    .addOnFailureListener(e -> {
+                        Toast.makeText(this, "Credenciales incorrectas", Toast.LENGTH_SHORT).show();
+                    });
         }
+    }
+
+    private void guardarSesionYEntrar(Usuario usuario) {
+        SharedPreferences prefs = getSharedPreferences("SesionAlmaBotanica", MODE_PRIVATE);
+        prefs.edit()
+                .putInt("id_usuario", usuario.idUsuario)
+                .putInt("id_rol", usuario.idRol)
+                .putString("nombre", usuario.nombre)
+                .apply();
+
+        startActivity(new Intent(this, MenuActivity.class));
+        finish();
     }
 }
