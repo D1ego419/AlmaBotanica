@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="#E2F0D9">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="24dp">
+
+        <!-- Tarjeta Container Principal -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/cardContainer"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="50dp"
+            android:background="@drawable/bg_card"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="24dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <!-- Enredadera superior izquierda -->
+            <ImageView
+                android:id="@+id/vinesLeft"
+                android:layout_width="85dp"
+                android:layout_height="70dp"
+                android:contentDescription="@null"
+                android:scaleType="fitStart"
+                android:src="@drawable/enre"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <!-- Enredadera superior derecha -->
+            <ImageView
+                android:id="@+id/vinesRight"
+                android:layout_width="85dp"
+                android:layout_height="70dp"
+                android:contentDescription="@null"
+                android:scaleType="fitEnd"
+                android:src="@drawable/enre"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <!-- Título -->
+            <TextView
+                android:id="@+id/tvTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="AlmaBotánica"
+                android:textColor="#2D3B2D"
+                android:textSize="26sp"
+                android:textStyle="bold"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/vinesLeft" />
+
+            <!-- Barra de Búsqueda -->
+            <EditText
+                android:id="@+id/etSearch"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_input_white"
+                android:drawableStart="@android:drawable/ic_menu_search"
+                android:drawablePadding="8dp"
+                android:hint="Buscar por nombre o especie..."
+                android:inputType="text"
+                android:paddingHorizontal="16dp"
+                android:textColor="#2D3B2D"
+                android:textColorHint="#9E9E9E"
+                android:textSize="13sp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/tvTitle" />
+
+            <!-- Chips / Botones de Filtro (Categorías) -->
+            <GridLayout
+                android:id="@+id/gridCategories"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:columnCount="3"
+                android:rowCount="2"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/etSearch">
+
+                <!-- Fila 1 -->
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_columnWeight="1"
+                    android:layout_margin="3dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="center"
+                    android:text="Planta de Exterior"
+                    android:textColor="#2D3B2D"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_columnWeight="1"
+                    android:layout_margin="3dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="center"
+                    android:text="Planta de Interior"
+                    android:textColor="#2D3B2D"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_columnWeight="1"
+                    android:layout_margin="3dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="center"
+                    android:text="Árboles"
+                    android:textColor="#2D3B2D"
+                    android:textSize="10sp" />
+
+                <!-- Fila 2 -->
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_columnWeight="1"
+                    android:layout_margin="3dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="center"
+                    android:text="Flor de Temporada"
+                    android:textColor="#2D3B2D"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_columnWeight="1"
+                    android:layout_margin="3dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="center"
+                    android:text="Suculentas/Cactus"
+                    android:textColor="#2D3B2D"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_columnWeight="1"
+                    android:layout_margin="3dp"
+                    android:background="@drawable/bg_menu_button"
+                    android:gravity="center"
+                    android:text="Ver todas"
+                    android:textColor="#FFFFFF"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </GridLayout>
+
+            <!-- Lista en Cuadrícula (RecyclerView) -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvPlants"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:nestedScrollingEnabled="false"
+                app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
+                app:spanCount="3"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/gridCategories" />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- Logo circular superior con la hoja -->
+        <FrameLayout
+            android:id="@+id/logoContainer"
+            android:layout_width="65dp"
+            android:layout_height="65dp"
+            android:background="@drawable/circle_white_bg"
+            android:elevation="4dp"
+            app:layout_constraintBottom_toTopOf="@id/cardContainer"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/cardContainer">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Logo AlmaBotánica"
+                android:padding="14dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/unnamed" />
+        </FrameLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</ScrollView>
