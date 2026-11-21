@@ -1,7 +1,6 @@
 package cl.almabotanica.app;
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -10,10 +9,10 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,28 +29,16 @@ public class CatalogActivity extends AppCompatActivity {
         setContentView(R.layout.activity_catalog);
 
         db = new DatabaseHelper(this);
-        SharedPreferences prefs = getSharedPreferences("SesionAlmaBotanica", MODE_PRIVATE);
-        int idRol = prefs.getInt("id_rol", 3);
 
         RecyclerView rvPlants = findViewById(R.id.rvPlants);
         EditText etSearch = findViewById(R.id.etSearch);
         rvPlants.setLayoutManager(new GridLayoutManager(this, 3));
 
+        // Al tocar cualquier planta se abre Layout Detalle (pág. 24 del informe)
         adapter = new PlantAdapter(new ArrayList<>(), planta -> {
-            if (idRol == 1 || idRol == 2) {
-                Intent intent = new Intent(this, EditPlantActivity.class);
-                intent.putExtra("id_planta", planta.idPlanta);
-                intent.putExtra("nombre_comun", planta.nombreComun);
-                intent.putExtra("nombre_cientifico", planta.nombreCientifico);
-                intent.putExtra("precio", planta.precio);
-                intent.putExtra("stock", planta.stock);
-                intent.putExtra("estado_logico", planta.estadoLogico);
-                intent.putExtra("id_categoria", planta.idCategoria);
-                intent.putExtra("url_imagen", planta.urlImagen);
-                startActivity(intent);
-            } else {
-                Toast.makeText(this, planta.nombreComun + " - Stock: " + planta.stock + " unid.", Toast.LENGTH_LONG).show();
-            }
+            Intent intent = new Intent(this, PlantDetailActivity.class);
+            intent.putExtra("planta", planta);
+            startActivity(intent);
         });
         rvPlants.setAdapter(adapter);
 
@@ -61,8 +48,9 @@ public class CatalogActivity extends AppCompatActivity {
                 String texto = s.toString().toLowerCase().trim();
                 List<Planta> filtradas = new ArrayList<>();
                 for (Planta p : plantasDisponibles) {
-                    if (p.nombreComun.toLowerCase().contains(texto) ||
-                            p.nombreCientifico.toLowerCase().contains(texto)) {
+                    String comun = p.nombreComun != null ? p.nombreComun.toLowerCase() : "";
+                    String cient = p.nombreCientifico != null ? p.nombreCientifico.toLowerCase() : "";
+                    if (comun.contains(texto) || cient.contains(texto)) {
                         filtradas.add(p);
                     }
                 }
@@ -72,31 +60,11 @@ public class CatalogActivity extends AppCompatActivity {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
         });
 
-        findViewById(R.id.chipInterior).setOnClickListener(v -> {
-            animateButtonClick(v);
-            actualizarEstiloChips((TextView) v);
-            filtrar(1);
-        });
-        findViewById(R.id.chipExterior).setOnClickListener(v -> {
-            animateButtonClick(v);
-            actualizarEstiloChips((TextView) v);
-            filtrar(2);
-        });
-        findViewById(R.id.chipArboles).setOnClickListener(v -> {
-            animateButtonClick(v);
-            actualizarEstiloChips((TextView) v);
-            filtrar(3);
-        });
-        findViewById(R.id.chipFlor).setOnClickListener(v -> {
-            animateButtonClick(v);
-            actualizarEstiloChips((TextView) v);
-            filtrar(4);
-        });
-        findViewById(R.id.chipSuculentas).setOnClickListener(v -> {
-            animateButtonClick(v);
-            actualizarEstiloChips((TextView) v);
-            filtrar(5);
-        });
+        findViewById(R.id.chipInterior).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrar(1); });
+        findViewById(R.id.chipExterior).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrar(2); });
+        findViewById(R.id.chipArboles).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrar(3); });
+        findViewById(R.id.chipFlor).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrar(4); });
+        findViewById(R.id.chipSuculentas).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrar(5); });
         findViewById(R.id.chipTodas).setOnClickListener(v -> {
             animateButtonClick(v);
             actualizarEstiloChips((TextView) v);
@@ -111,12 +79,21 @@ public class CatalogActivity extends AppCompatActivity {
         plantasDisponibles = db.obtenerPlantas(true);
         adapter.actualizarLista(plantasDisponibles);
 
+        // Sincronización en tiempo real solo con plantas ACTIVAS (estadoLogico == 1)
         FirebaseFirestore.getInstance().collection("plantas")
+                .whereEqualTo("estadoLogico", 1)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
                     if (!queryDocumentSnapshots.isEmpty()) {
-                        List<Planta> plantasCloud = queryDocumentSnapshots.toObjects(Planta.class);
-                        if (plantasCloud != null && !plantasCloud.isEmpty()) {
+                        List<Planta> plantasCloud = new ArrayList<>();
+                        for (DocumentSnapshot doc : queryDocumentSnapshots.getDocuments()) {
+                            Planta p = doc.toObject(Planta.class);
+                            if (p != null) {
+                                p.firestoreId = doc.getId();
+                                plantasCloud.add(p);
+                            }
+                        }
+                        if (!plantasCloud.isEmpty()) {
                             plantasDisponibles = plantasCloud;
                             adapter.actualizarLista(plantasDisponibles);
                         }
@@ -136,9 +113,8 @@ public class CatalogActivity extends AppCompatActivity {
     }
 
     private void animateButtonClick(View view) {
-        view.animate().scaleX(0.92f).scaleY(0.92f).setDuration(80).withEndAction(() -> {
-            view.animate().scaleX(1f).scaleY(1f).setDuration(80).start();
-        }).start();
+        view.animate().scaleX(0.92f).scaleY(0.92f).setDuration(80).withEndAction(() ->
+                view.animate().scaleX(1f).scaleY(1f).setDuration(80).start()).start();
     }
 
     private void actualizarEstiloChips(TextView chipActivo) {
@@ -150,7 +126,6 @@ public class CatalogActivity extends AppCompatActivity {
                 findViewById(R.id.chipSuculentas),
                 findViewById(R.id.chipTodas)
         };
-
         for (TextView chip : chips) {
             if (chip == chipActivo) {
                 chip.setBackgroundResource(R.drawable.bg_menu_button);

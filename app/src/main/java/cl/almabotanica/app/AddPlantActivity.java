@@ -2,27 +2,43 @@ package cl.almabotanica.app;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.View;
 import android.widget.*;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.cardview.widget.CardView;
+import androidx.core.content.FileProvider;
 import com.google.firebase.firestore.FirebaseFirestore;
+import java.io.File;
+import java.io.IOException;
 
 public class AddPlantActivity extends AppCompatActivity {
 
     private String imagenUriSeleccionada = "";
+    private Uri tempCameraUri;
+    private ImageView ivPreview;
+    private TextView tvUploadHint;
 
     private final ActivityResultLauncher<String[]> seleccionarImagenLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
                 if (uri != null) {
                     getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     imagenUriSeleccionada = uri.toString();
-                    ImageView ivPreview = findViewById(R.id.ivPreview);
                     ivPreview.setImageURI(uri);
-                    findViewById(R.id.tvUploadHint).setVisibility(View.GONE);
+                    tvUploadHint.setVisibility(View.GONE);
+                }
+            });
+
+    private final ActivityResultLauncher<Uri> tomarFotoLauncher =
+            registerForActivityResult(new ActivityResultContracts.TakePicture(), success -> {
+                if (success && tempCameraUri != null) {
+                    imagenUriSeleccionada = tempCameraUri.toString();
+                    ivPreview.setImageURI(tempCameraUri);
+                    tvUploadHint.setVisibility(View.GONE);
                 }
             });
 
@@ -36,6 +52,8 @@ public class AddPlantActivity extends AppCompatActivity {
         int idUsuarioActual = prefs.getInt("id_usuario", 1);
 
         FrameLayout btnUploadImage = findViewById(R.id.btnUploadImage);
+        ivPreview = findViewById(R.id.ivPreview);
+        tvUploadHint = findViewById(R.id.tvUploadHint);
         EditText etCommonName = findViewById(R.id.etCommonName);
         EditText etScientificName = findViewById(R.id.etScientificName);
         EditText etPrice = findViewById(R.id.etPrice);
@@ -47,7 +65,18 @@ public class AddPlantActivity extends AppCompatActivity {
         String[] categorias = {"Planta de Interior", "Planta de Exterior", "Árboles", "Flor de Temporada", "Suculentas/Cactus"};
         spCategory.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, categorias));
 
-        btnUploadImage.setOnClickListener(v -> seleccionarImagenLauncher.launch(new String[]{"image/*"}));
+        btnUploadImage.setOnClickListener(v -> {
+            String[] opciones = {"Tomar fotografía con cámara", "Seleccionar desde galería"};
+            new AlertDialog.Builder(this)
+                    .setTitle("Fotografía de la Especie")
+                    .setItems(opciones, (dialog, which) -> {
+                        if (which == 0) {
+                            abrirCamara();
+                        } else {
+                            seleccionarImagenLauncher.launch(new String[]{"image/*"});
+                        }
+                    }).show();
+        });
 
         btnSave.setOnClickListener(v -> {
             String nombre = etCommonName.getText().toString().trim();
@@ -60,37 +89,59 @@ public class AddPlantActivity extends AppCompatActivity {
                 return;
             }
 
+            int precio = Integer.parseInt(precioStr);
+            int stock = Integer.parseInt(stockStr);
+            if (precio <= 0) {
+                Toast.makeText(this, "El precio debe ser mayor a 0", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
             int estadoLogico = 1;
             int checkedId = rgStatus.getCheckedRadioButtonId();
             if (checkedId == R.id.rbQuarantine) estadoLogico = 2;
-            else if (checkedId == R.id.rbOutOfStock) estadoLogico = 3;
+            else if (checkedId == R.id.rbOutOfStock || stock == 0) estadoLogico = 3;
 
             Planta nuevaPlanta = new Planta(
                     0,
                     nombre,
                     cientifico,
-                    Integer.parseInt(stockStr),
-                    Integer.parseInt(precioStr),
+                    stock,
+                    precio,
                     estadoLogico,
                     imagenUriSeleccionada,
                     spCategory.getSelectedItemPosition() + 1,
                     idUsuarioActual
             );
 
-            if (db.insertarPlanta(nuevaPlanta) > 0) {
+            long idGenerado = db.insertarPlanta(nuevaPlanta);
+            if (idGenerado > 0) {
+                nuevaPlanta.idPlanta = (int) idGenerado;
                 FirebaseFirestore.getInstance().collection("plantas")
                         .add(nuevaPlanta)
-                        .addOnSuccessListener(documentReference -> {
-                            Toast.makeText(this, "Especie guardada en la nube y local", Toast.LENGTH_SHORT).show();
+                        .addOnSuccessListener(docRef -> {
+                            db.actualizarFirestoreId((int) idGenerado, docRef.getId());
+                            docRef.update("firestoreId", docRef.getId());
+                            Toast.makeText(this, "Especie registrada en la nube y local", Toast.LENGTH_SHORT).show();
                             finish();
                         })
                         .addOnFailureListener(e -> {
-                            Toast.makeText(this, "Guardado local OK", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, "Guardado localmente (sin red)", Toast.LENGTH_SHORT).show();
                             finish();
                         });
             } else {
                 Toast.makeText(this, "Error al guardar", Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    private void abrirCamara() {
+        try {
+            File storageDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+            File fotoFile = File.createTempFile("planta_" + System.currentTimeMillis(), ".jpg", storageDir);
+            tempCameraUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", fotoFile);
+            tomarFotoLauncher.launch(tempCameraUri);
+        } catch (IOException e) {
+            Toast.makeText(this, "No se pudo abrir la cámara", Toast.LENGTH_SHORT).show();
+        }
     }
 }

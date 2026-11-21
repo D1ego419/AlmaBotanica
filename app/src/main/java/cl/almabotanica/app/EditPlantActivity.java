@@ -1,13 +1,29 @@
 package cl.almabotanica.app;
 
-import android.content.SharedPreferences;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.widget.*;
-import androidx.appcompat.app.AlertDialog;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.firebase.firestore.FirebaseFirestore;
+import java.util.HashMap;
+import java.util.Map;
 
 public class EditPlantActivity extends AppCompatActivity {
+
+    private String urlImagenActual = "";
+    private ImageView imgPlant;
+
+    private final ActivityResultLauncher<String[]> cambiarImagenLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri != null) {
+                    getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    urlImagenActual = uri.toString();
+                    imgPlant.setImageURI(uri);
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -15,19 +31,19 @@ public class EditPlantActivity extends AppCompatActivity {
         setContentView(R.layout.activity_edit_plant);
 
         DatabaseHelper db = new DatabaseHelper(this);
-        SharedPreferences prefs = getSharedPreferences("SesionAlmaBotanica", MODE_PRIVATE);
-        int idRol = prefs.getInt("id_rol", 3);
 
-        int idPlanta = getIntent().getIntExtra("id_planta", 0);
-        String nombreActual = getIntent().getStringExtra("nombre_comun");
-        String cientificoActual = getIntent().getStringExtra("nombre_cientifico");
-        int precioActual = getIntent().getIntExtra("precio", 0);
-        int stockActual = getIntent().getIntExtra("stock", 0);
-        int estadoActual = getIntent().getIntExtra("estado_logico", 1);
-        int categoriaActual = getIntent().getIntExtra("id_categoria", 1);
-        String urlImagenActual = getIntent().getStringExtra("url_imagen");
+        Planta plantaRecibida = (Planta) getIntent().getSerializableExtra("planta");
+        int idPlanta = plantaRecibida != null ? plantaRecibida.idPlanta : getIntent().getIntExtra("id_planta", 0);
+        String firestoreId = plantaRecibida != null ? plantaRecibida.firestoreId : getIntent().getStringExtra("firestore_id");
+        String nombreActual = plantaRecibida != null ? plantaRecibida.nombreComun : getIntent().getStringExtra("nombre_comun");
+        String cientificoActual = plantaRecibida != null ? plantaRecibida.nombreCientifico : getIntent().getStringExtra("nombre_cientifico");
+        int precioActual = plantaRecibida != null ? plantaRecibida.precio : getIntent().getIntExtra("precio", 0);
+        int stockActual = plantaRecibida != null ? plantaRecibida.stock : getIntent().getIntExtra("stock", 0);
+        int estadoActual = plantaRecibida != null ? plantaRecibida.estadoLogico : getIntent().getIntExtra("estado_logico", 1);
+        int categoriaActual = plantaRecibida != null ? plantaRecibida.idCategoria : getIntent().getIntExtra("id_categoria", 1);
+        urlImagenActual = plantaRecibida != null ? plantaRecibida.urlImagen : getIntent().getStringExtra("url_imagen");
 
-        ImageView imgPlant = findViewById(R.id.imgPlant);
+        imgPlant = findViewById(R.id.imgPlant);
         EditText etCommonName = findViewById(R.id.etCommonName);
         EditText etScientificName = findViewById(R.id.etScientificName);
         EditText etPrice = findViewById(R.id.etPrice);
@@ -47,24 +63,26 @@ public class EditPlantActivity extends AppCompatActivity {
             } catch (Exception ignored) {}
         }
 
+        imgPlant.setOnClickListener(v -> cambiarImagenLauncher.launch(new String[]{"image/*"}));
+
         String[] categorias = {"Planta de Interior", "Planta de Exterior", "Árboles", "Flor de Temporada", "Suculentas/Cactus"};
         spCategory.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, categorias));
-        spCategory.setSelection(categoriaActual - 1);
+        spCategory.setSelection(Math.max(0, categoriaActual - 1));
 
         if (estadoActual == 1) rgStatus.check(R.id.rbAvailable);
         else if (estadoActual == 2) rgStatus.check(R.id.rbQuarantine);
         else if (estadoActual == 3) rgStatus.check(R.id.rbOutOfStock);
 
         btnUpdate.setOnClickListener(v -> {
+            int precioFinal = 0;
+            int stockFinal = 0;
+            try { precioFinal = Integer.parseInt(etPrice.getText().toString().replace("$", "").replace(".", "").trim()); } catch (NumberFormatException ignored) {}
+            try { stockFinal = Integer.parseInt(etStock.getText().toString().replace("Unidades", "").trim()); } catch (NumberFormatException ignored) {}
+
             int nuevoEstado = 1;
             int checkedId = rgStatus.getCheckedRadioButtonId();
             if (checkedId == R.id.rbQuarantine) nuevoEstado = 2;
-            else if (checkedId == R.id.rbOutOfStock) nuevoEstado = 3;
-
-            int precioFinal = 0;
-            int stockFinal = 0;
-            try { precioFinal = Integer.parseInt(etPrice.getText().toString().trim()); } catch (NumberFormatException ignored) {}
-            try { stockFinal = Integer.parseInt(etStock.getText().toString().trim()); } catch (NumberFormatException ignored) {}
+            else if (checkedId == R.id.rbOutOfStock || stockFinal == 0) nuevoEstado = 3;
 
             Planta plantaActualizada = new Planta(
                     idPlanta,
@@ -77,27 +95,35 @@ public class EditPlantActivity extends AppCompatActivity {
                     spCategory.getSelectedItemPosition() + 1,
                     1
             );
+            plantaActualizada.firestoreId = firestoreId;
 
             db.actualizarPlanta(plantaActualizada);
-            Toast.makeText(this, "Especie actualizada", Toast.LENGTH_SHORT).show();
-            finish();
-        });
 
-        // Borrado Físico exclusivo para Rol 1 (Administración) al mantener presionado "Actualizar Especie"
-        if (idRol == 1) {
-            btnUpdate.setOnLongClickListener(v -> {
-                new AlertDialog.Builder(this)
-                        .setTitle("Eliminación Definitiva")
-                        .setMessage("¿Eliminar '" + nombreActual + "' permanentemente de la base de datos?")
-                        .setPositiveButton("Eliminar", (dialog, which) -> {
-                            db.eliminarPlantaFisicamente(idPlanta);
-                            Toast.makeText(this, "Eliminada definitivamente", Toast.LENGTH_SHORT).show();
+            if (firestoreId != null && !firestoreId.isEmpty()) {
+                Map<String, Object> updates = new HashMap<>();
+                updates.put("nombreComun", plantaActualizada.nombreComun);
+                updates.put("nombreCientifico", plantaActualizada.nombreCientifico);
+                updates.put("stock", plantaActualizada.stock);
+                updates.put("precio", plantaActualizada.precio);
+                updates.put("estadoLogico", plantaActualizada.estadoLogico);
+                updates.put("urlImagen", plantaActualizada.urlImagen);
+                updates.put("idCategoria", plantaActualizada.idCategoria);
+
+                FirebaseFirestore.getInstance().collection("plantas")
+                        .document(firestoreId)
+                        .update(updates)
+                        .addOnSuccessListener(unused -> {
+                            Toast.makeText(this, "Especie actualizada en nube y local", Toast.LENGTH_SHORT).show();
                             finish();
                         })
-                        .setNegativeButton("Cancelar", null)
-                        .show();
-                return true;
-            });
-        }
+                        .addOnFailureListener(e -> {
+                            Toast.makeText(this, "Actualizada localmente", Toast.LENGTH_SHORT).show();
+                            finish();
+                        });
+            } else {
+                Toast.makeText(this, "Especie actualizada", Toast.LENGTH_SHORT).show();
+                finish();
+            }
+        });
     }
 }

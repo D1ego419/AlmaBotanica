@@ -6,7 +6,6 @@
     android:layout_height="match_parent"
     android:background="#E2F0D9">
 
-    <!-- Tarjeta central -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/cardContainer"
         android:layout_width="0dp"
@@ -23,7 +22,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <!-- Enredadera superior izquierda -->
         <ImageView
             android:id="@+id/vinesLeft"
             android:layout_width="90dp"
@@ -34,7 +32,6 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Enredadera superior derecha -->
         <ImageView
             android:id="@+id/vinesRight"
             android:layout_width="90dp"
@@ -45,12 +42,11 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Título -->
         <TextView
             android:id="@+id/tvTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:text="AlmaBotánica"
             android:textColor="#2D3B2D"
             android:textSize="28sp"
@@ -59,7 +55,19 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/vinesLeft" />
 
-        <!-- Botón: Ir al Catálogo -->
+        <TextView
+            android:id="@+id/tvUserWelcome"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Perfil: Administración"
+            android:textColor="#4F6852"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tvTitle" />
+
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnCatalog"
             android:layout_width="0dp"
@@ -73,10 +81,9 @@
             app:layout_constraintBottom_toTopOf="@id/btnAdminPlants"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvTitle"
+            app:layout_constraintTop_toBottomOf="@id/tvUserWelcome"
             app:layout_constraintVertical_chainStyle="spread" />
 
-        <!-- Botón: Administrar Plantas -->
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnAdminPlants"
             android:layout_width="0dp"
@@ -87,17 +94,31 @@
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:textStyle="bold"
-            app:layout_constraintBottom_toTopOf="@id/btnLogout"
+            app:layout_constraintBottom_toTopOf="@id/btnManageUsers"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/btnCatalog" />
 
-        <!-- Botón: Cerrar Sesión -->
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnManageUsers"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:background="@drawable/bg_menu_button"
+            android:text="Gestionar Usuarios"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            app:layout_constraintBottom_toTopOf="@id/btnLogout"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/btnAdminPlants" />
+
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnLogout"
             android:layout_width="0dp"
             android:layout_height="52dp"
-            android:layout_marginBottom="24dp"
+            android:layout_marginBottom="16dp"
             android:background="@drawable/bg_menu_button"
             android:text="Cerrar Sesión"
             android:textAllCaps="false"
@@ -107,11 +128,10 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/btnAdminPlants" />
+            app:layout_constraintTop_toBottomOf="@id/btnManageUsers" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- Logo circular superior con la hoja -->
     <FrameLayout
         android:id="@+id/logoContainer"
         android:layout_width="80dp"

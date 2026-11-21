@@ -5,7 +5,10 @@ import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.ArrayList;
+import java.util.List;
 
 public class ReportInactivePlantsActivity extends AppCompatActivity {
 
@@ -23,14 +26,7 @@ public class ReportInactivePlantsActivity extends AppCompatActivity {
 
         adapter = new InactivePlantAdapter(new ArrayList<>(), planta -> {
             Intent intent = new Intent(this, EditPlantActivity.class);
-            intent.putExtra("id_planta", planta.idPlanta);
-            intent.putExtra("nombre_comun", planta.nombreComun);
-            intent.putExtra("nombre_cientifico", planta.nombreCientifico);
-            intent.putExtra("precio", planta.precio);
-            intent.putExtra("stock", planta.stock);
-            intent.putExtra("estado_logico", planta.estadoLogico);
-            intent.putExtra("id_categoria", planta.idCategoria);
-            intent.putExtra("url_imagen", planta.urlImagen);
+            intent.putExtra("planta", planta);
             startActivity(intent);
         });
         rvInactive.setAdapter(adapter);
@@ -40,5 +36,24 @@ public class ReportInactivePlantsActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         adapter.actualizarLista(db.obtenerPlantas(false));
+
+        FirebaseFirestore.getInstance().collection("plantas")
+                .whereNotEqualTo("estadoLogico", 1)
+                .get()
+                .addOnSuccessListener(snapshots -> {
+                    if (!snapshots.isEmpty()) {
+                        List<Planta> inactivasCloud = new ArrayList<>();
+                        for (DocumentSnapshot doc : snapshots.getDocuments()) {
+                            Planta p = doc.toObject(Planta.class);
+                            if (p != null) {
+                                p.firestoreId = doc.getId();
+                                inactivasCloud.add(p);
+                            }
+                        }
+                        if (!inactivasCloud.isEmpty()) {
+                            adapter.actualizarLista(inactivasCloud);
+                        }
+                    }
+                });
     }
 }
