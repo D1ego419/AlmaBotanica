@@ -84,8 +84,8 @@ public class AddPlantActivity extends AppCompatActivity {
             String precioStr = etPrice.getText().toString().trim();
             String stockStr = etStock.getText().toString().trim();
 
-            if (nombre.isEmpty() || precioStr.isEmpty() || stockStr.isEmpty()) {
-                Toast.makeText(this, "Complete nombre, precio y stock", Toast.LENGTH_SHORT).show();
+            if (nombre.isEmpty() || cientifico.isEmpty() || precioStr.isEmpty() || stockStr.isEmpty()) {
+                Toast.makeText(this, "Complete nombre común, científico, precio y stock", Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -95,6 +95,9 @@ public class AddPlantActivity extends AppCompatActivity {
                 Toast.makeText(this, "El precio debe ser mayor a 0", Toast.LENGTH_SHORT).show();
                 return;
             }
+
+            btnSave.setEnabled(false);
+            btnSave.setText("Guardando...");
 
             int estadoLogico = 1;
             int checkedId = rgStatus.getCheckedRadioButtonId();
@@ -129,6 +132,8 @@ public class AddPlantActivity extends AppCompatActivity {
                             finish();
                         });
             } else {
+                btnSave.setEnabled(true);
+                btnSave.setText("Guardar");
                 Toast.makeText(this, "Error al guardar", Toast.LENGTH_SHORT).show();
             }
         });

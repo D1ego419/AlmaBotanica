@@ -14,14 +14,17 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class CatalogActivity extends AppCompatActivity {
 
     private DatabaseHelper db;
     private PlantAdapter adapter;
-    private List<Planta> plantasDisponibles = new ArrayList<>();
+    private List<Planta> todasLasPlantas = new ArrayList<>();
+    private ListenerRegistration firestoreListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,7 +37,6 @@ public class CatalogActivity extends AppCompatActivity {
         EditText etSearch = findViewById(R.id.etSearch);
         rvPlants.setLayoutManager(new GridLayoutManager(this, 3));
 
-        // Al tocar cualquier planta se abre Layout Detalle (pág. 24 del informe)
         adapter = new PlantAdapter(new ArrayList<>(), planta -> {
             Intent intent = new Intent(this, PlantDetailActivity.class);
             intent.putExtra("planta", planta);
@@ -42,12 +44,13 @@ public class CatalogActivity extends AppCompatActivity {
         });
         rvPlants.setAdapter(adapter);
 
+        // Buscador en tiempo real por nombre común o científico
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
                 String texto = s.toString().toLowerCase().trim();
                 List<Planta> filtradas = new ArrayList<>();
-                for (Planta p : plantasDisponibles) {
+                for (Planta p : todasLasPlantas) {
                     String comun = p.nombreComun != null ? p.nombreComun.toLowerCase() : "";
                     String cient = p.nombreCientifico != null ? p.nombreCientifico.toLowerCase() : "";
                     if (comun.contains(texto) || cient.contains(texto)) {
@@ -60,51 +63,88 @@ public class CatalogActivity extends AppCompatActivity {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
         });
 
-        findViewById(R.id.chipInterior).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrar(1); });
-        findViewById(R.id.chipExterior).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrar(2); });
-        findViewById(R.id.chipArboles).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrar(3); });
-        findViewById(R.id.chipFlor).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrar(4); });
-        findViewById(R.id.chipSuculentas).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrar(5); });
+        findViewById(R.id.chipInterior).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrarPorCategoria(1); });
+        findViewById(R.id.chipExterior).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrarPorCategoria(2); });
+        findViewById(R.id.chipArboles).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrarPorCategoria(3); });
+        findViewById(R.id.chipFlor).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrarPorCategoria(4); });
+        findViewById(R.id.chipSuculentas).setOnClickListener(v -> { animateButtonClick(v); actualizarEstiloChips((TextView) v); filtrarPorCategoria(5); });
         findViewById(R.id.chipTodas).setOnClickListener(v -> {
             animateButtonClick(v);
             actualizarEstiloChips((TextView) v);
             animateRecyclerView();
-            adapter.actualizarLista(plantasDisponibles);
+            adapter.actualizarLista(todasLasPlantas);
         });
+
+        TextView chipDisponibles = findViewById(R.id.chipDisponibles);
+        if (chipDisponibles != null) {
+            chipDisponibles.setOnClickListener(v -> {
+                animateButtonClick(v);
+                actualizarEstiloChips((TextView) v);
+                filtrarPorEstado(1);
+            });
+        }
+
+        TextView chipCuarentena = findViewById(R.id.chipCuarentena);
+        if (chipCuarentena != null) {
+            chipCuarentena.setOnClickListener(v -> {
+                animateButtonClick(v);
+                actualizarEstiloChips((TextView) v);
+                filtrarPorEstado(2);
+            });
+        }
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        plantasDisponibles = db.obtenerPlantas(true);
-        adapter.actualizarLista(plantasDisponibles);
+    protected void onStart() {
+        super.onStart();
+        todasLasPlantas = db.obtenerPlantas(true);
+        adapter.actualizarLista(todasLasPlantas);
 
-        // Sincronización en tiempo real solo con plantas ACTIVAS (estadoLogico == 1)
-        FirebaseFirestore.getInstance().collection("plantas")
-                .whereEqualTo("estadoLogico", 1)
-                .get()
-                .addOnSuccessListener(queryDocumentSnapshots -> {
-                    if (!queryDocumentSnapshots.isEmpty()) {
-                        List<Planta> plantasCloud = new ArrayList<>();
-                        for (DocumentSnapshot doc : queryDocumentSnapshots.getDocuments()) {
-                            Planta p = doc.toObject(Planta.class);
-                            if (p != null) {
-                                p.firestoreId = doc.getId();
-                                plantasCloud.add(p);
-                            }
-                        }
-                        if (!plantasCloud.isEmpty()) {
-                            plantasDisponibles = plantasCloud;
-                            adapter.actualizarLista(plantasDisponibles);
+        firestoreListener = FirebaseFirestore.getInstance().collection("plantas")
+                .whereIn("estadoLogico", Arrays.asList(1, 2, 3))
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null || snapshots == null) return;
+
+                    List<Planta> plantasCloud = new ArrayList<>();
+                    for (DocumentSnapshot doc : snapshots.getDocuments()) {
+                        Planta p = doc.toObject(Planta.class);
+                        if (p != null) {
+                            p.firestoreId = doc.getId();
+                            plantasCloud.add(p);
                         }
                     }
+                    todasLasPlantas = plantasCloud;
+                    adapter.actualizarLista(todasLasPlantas);
                 });
     }
 
-    private void filtrar(int idCat) {
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (firestoreListener != null) {
+            firestoreListener.remove();
+        }
+    }
+
+    private void filtrarPorCategoria(int idCat) {
         List<Planta> filtradas = new ArrayList<>();
-        for (Planta p : plantasDisponibles) {
+        for (Planta p : todasLasPlantas) {
             if (p.idCategoria == idCat) {
+                filtradas.add(p);
+            }
+        }
+        animateRecyclerView();
+        adapter.actualizarLista(filtradas);
+    }
+
+    private void filtrarPorEstado(int estadoBuscado) {
+        List<Planta> filtradas = new ArrayList<>();
+        for (Planta p : todasLasPlantas) {
+            if (estadoBuscado == 1) {
+                if (p.estadoLogico == 1 && p.stock > 0) {
+                    filtradas.add(p);
+                }
+            } else if (p.estadoLogico == estadoBuscado) {
                 filtradas.add(p);
             }
         }
@@ -124,9 +164,12 @@ public class CatalogActivity extends AppCompatActivity {
                 findViewById(R.id.chipArboles),
                 findViewById(R.id.chipFlor),
                 findViewById(R.id.chipSuculentas),
-                findViewById(R.id.chipTodas)
+                findViewById(R.id.chipTodas),
+                findViewById(R.id.chipDisponibles),
+                findViewById(R.id.chipCuarentena)
         };
         for (TextView chip : chips) {
+            if (chip == null) continue;
             if (chip == chipActivo) {
                 chip.setBackgroundResource(R.drawable.bg_menu_button);
                 chip.setTextColor(Color.WHITE);

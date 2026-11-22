@@ -154,11 +154,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.update("PLANTA", values, "id_planta = ?", new String[]{String.valueOf(idPlanta)});
     }
 
-    public List<Planta> obtenerPlantas(boolean soloDisponibles) {
+    public List<Planta> obtenerPlantas(boolean incluirCatalogoCompleto) {
         List<Planta> lista = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
-        String query = soloDisponibles
-                ? "SELECT id_planta, firestore_id, nombre_comun, nombre_cientifico, stock, precio, estado_logico, url_imagen, id_categoria, id_usuario FROM PLANTA WHERE estado_logico = 1"
+        String query = incluirCatalogoCompleto
+                ? "SELECT id_planta, firestore_id, nombre_comun, nombre_cientifico, stock, precio, estado_logico, url_imagen, id_categoria, id_usuario FROM PLANTA WHERE estado_logico IN (1, 2, 3)"
                 : "SELECT id_planta, firestore_id, nombre_comun, nombre_cientifico, stock, precio, estado_logico, url_imagen, id_categoria, id_usuario FROM PLANTA WHERE estado_logico != 1";
         Cursor cursor = db.rawQuery(query, null);
         while (cursor.moveToNext()) {

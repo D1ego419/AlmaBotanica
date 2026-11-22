@@ -72,7 +72,7 @@
                 android:background="@drawable/bg_input_white"
                 android:drawableStart="@android:drawable/ic_menu_search"
                 android:drawablePadding="8dp"
-                android:hint="Buscar por nombre o especie..."
+                android:hint="Buscar por nombre común o científico..."
                 android:inputType="text"
                 android:paddingHorizontal="16dp"
                 android:textColor="#2D3B2D"
@@ -82,7 +82,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvTitle" />
 
-            <!-- Chips / Botones de Filtro (Categorías) -->
+            <!-- Chips / Botones de Filtro (Categorías 3x2) -->
             <GridLayout
                 android:id="@+id/gridCategories"
                 android:layout_width="0dp"
@@ -180,18 +180,58 @@
                     android:textStyle="bold" />
             </GridLayout>
 
+            <!-- Filtros rápidos de Estado: Disponibles vs En Cuarentena -->
+            <LinearLayout
+                android:id="@+id/layoutStatusFilters"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/gridCategories">
+
+                <TextView
+                    android:id="@+id/chipDisponibles"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_margin="3dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_input"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="● Disponibles con Stock"
+                    android:textColor="#2D3B2D"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/chipCuarentena"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_margin="3dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_input"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="● En Cuarentena"
+                    android:textColor="#2D3B2D"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
             <!-- Lista en Cuadrícula (RecyclerView) -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvPlants"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="14dp"
                 android:nestedScrollingEnabled="false"
                 app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
                 app:spanCount="3"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/gridCategories" />
+                app:layout_constraintTop_toBottomOf="@id/layoutStatusFilters" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 

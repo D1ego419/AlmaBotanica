@@ -7,8 +7,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -16,20 +18,26 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.text.NumberFormat;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 public class PlantDetailActivity extends AppCompatActivity {
+
+    private DatabaseHelper db;
+    private Planta planta;
+    private TextView tvStock, tvStatus;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_plant_detail);
 
-        DatabaseHelper db = new DatabaseHelper(this);
+        db = new DatabaseHelper(this);
         SharedPreferences prefs = getSharedPreferences("SesionAlmaBotanica", MODE_PRIVATE);
         int idRol = prefs.getInt("id_rol", 3);
 
-        Planta planta = (Planta) getIntent().getSerializableExtra("planta");
+        planta = (Planta) getIntent().getSerializableExtra("planta");
         if (planta == null) {
             finish();
             return;
@@ -40,8 +48,8 @@ public class PlantDetailActivity extends AppCompatActivity {
         TextView tvScientific = findViewById(R.id.tvDetailScientificName);
         TextView tvCategory = findViewById(R.id.tvDetailCategory);
         TextView tvPrice = findViewById(R.id.tvDetailPrice);
-        TextView tvStock = findViewById(R.id.tvDetailStock);
-        TextView tvStatus = findViewById(R.id.tvDetailStatus);
+        tvStock = findViewById(R.id.tvDetailStock);
+        tvStatus = findViewById(R.id.tvDetailStatus);
 
         Button btnCopyShare = findViewById(R.id.btnCopyShareSales);
         Button btnGoToEdit = findViewById(R.id.btnGoToEdit);
@@ -54,8 +62,7 @@ public class PlantDetailActivity extends AppCompatActivity {
                 ? planta.nombreCientifico : "Sin nombre científico");
         tvCategory.setText("Categoría: " + planta.getNombreCategoria());
         tvPrice.setText("Precio: " + formatoCLP.format(planta.precio));
-        tvStock.setText("Stock disponible: " + planta.stock + " unidades");
-        tvStatus.setText("Estado: " + planta.getNombreEstado());
+        actualizarVistaStockYEstado();
 
         if (planta.urlImagen != null && !planta.urlImagen.isEmpty()) {
             try {
@@ -63,21 +70,24 @@ public class PlantDetailActivity extends AppCompatActivity {
             } catch (Exception ignored) {}
         }
 
-        // Restricción de interfaz por rol (RFP-02 / CU-06)
-        if (idRol == 3) { // Ventas: solo consulta y copia ficha
+        if (idRol == 3) {
             btnGoToEdit.setVisibility(View.GONE);
             btnDeletePhysical.setVisibility(View.GONE);
-        } else if (idRol == 2) { // Cultivo: edita y hace borrado lógico, no físico
+        } else if (idRol == 2) {
             btnGoToEdit.setVisibility(View.VISIBLE);
             btnDeletePhysical.setVisibility(View.GONE);
-        } else if (idRol == 1) { // Administración: acceso total + borrado físico
+        } else if (idRol == 1) {
             btnGoToEdit.setVisibility(View.VISIBLE);
             btnDeletePhysical.setVisibility(View.VISIBLE);
         }
 
-        // RNFE-01: Copiar ficha formateada para WhatsApp / Instagram
+        if (idRol == 1 || idRol == 2) {
+            tvStock.setOnClickListener(v -> mostrarDialogoActualizarStock());
+            tvStatus.setOnClickListener(v -> mostrarDialogoCambiarEstado());
+        }
+
         btnCopyShare.setOnClickListener(v -> {
-            String ficha = "🌿 *" + planta.nombreComun + "*\n"
+            String ficha = "🌿 *" + planta.nombreComun + "* (" + planta.nombreCientifico + ")\n"
                     + "💰 Precio: " + formatoCLP.format(planta.precio) + "\n"
                     + "📦 Stock disponible: " + planta.stock + " unid.\n"
                     + "📍 Vivero Alma de Jardín (@almadejardin_)";
@@ -93,7 +103,6 @@ public class PlantDetailActivity extends AppCompatActivity {
             finish();
         });
 
-        // CU-06: Borrado físico irreversible exclusivo para Administración
         btnDeletePhysical.setOnClickListener(v -> {
             new AlertDialog.Builder(this)
                     .setTitle("Confirmar Borrado Físico")
@@ -111,5 +120,78 @@ public class PlantDetailActivity extends AppCompatActivity {
                     .setNegativeButton("Cancelar", null)
                     .show();
         });
+    }
+
+    private void actualizarVistaStockYEstado() {
+        tvStock.setText("Stock disponible: " + planta.stock + " unidades (tocar para ajustar)");
+        tvStatus.setText("Estado: " + planta.getNombreEstado() + " (tocar para cambiar)");
+    }
+
+    private void mostrarDialogoActualizarStock() {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setText(String.valueOf(planta.stock));
+        input.setSelection(input.getText().length());
+
+        new AlertDialog.Builder(this)
+                .setTitle("Actualizar Existencias")
+                .setMessage("Ingrese la nueva cantidad de unidades disponibles:")
+                .setView(input)
+                .setPositiveButton("Guardar", (dialog, which) -> {
+                    String valor = input.getText().toString().trim();
+                    if (valor.isEmpty()) return;
+
+                    int nuevoStock = Integer.parseInt(valor);
+                    planta.stock = nuevoStock;
+
+                    if (planta.estadoLogico != 2) {
+                        planta.estadoLogico = (nuevoStock <= 0) ? 3 : 1;
+                    }
+
+                    sincronizarCambiosEnNubeYLocal("Existencias actualizadas a " + nuevoStock);
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void mostrarDialogoCambiarEstado() {
+        String[] estados = {
+                "1. Disponible",
+                "2. En Cuarentena / Tratamiento",
+                "3. Agotado Temporal"
+        };
+
+        new AlertDialog.Builder(this)
+                .setTitle("Cambiar Estado de la Planta")
+                .setItems(estados, (dialog, which) -> {
+                    int nuevoEstado = which + 1;
+                    if (nuevoEstado == 1 && planta.stock <= 0) {
+                        Toast.makeText(this, "No puede marcarse Disponible con stock 0. Ajuste el stock primero.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    planta.estadoLogico = nuevoEstado;
+                    sincronizarCambiosEnNubeYLocal("Estado cambiado a: " + planta.getNombreEstado());
+                })
+                .show();
+    }
+
+    private void sincronizarCambiosEnNubeYLocal(String mensajeExito) {
+        actualizarVistaStockYEstado();
+        db.actualizarPlanta(planta);
+
+        if (planta.firestoreId != null && !planta.firestoreId.isEmpty()) {
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("stock", planta.stock);
+            updates.put("estadoLogico", planta.estadoLogico);
+
+            FirebaseFirestore.getInstance().collection("plantas")
+                    .document(planta.firestoreId)
+                    .update(updates)
+                    .addOnSuccessListener(aVoid ->
+                            Toast.makeText(this, mensajeExito, Toast.LENGTH_SHORT).show()
+                    );
+        } else {
+            Toast.makeText(this, mensajeExito + " (Local)", Toast.LENGTH_SHORT).show();
+        }
     }
 }

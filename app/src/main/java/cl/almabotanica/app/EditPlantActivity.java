@@ -3,7 +3,13 @@ package cl.almabotanica.app;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.widget.*;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.RadioGroup;
+import android.widget.Spinner;
+import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
@@ -41,6 +47,7 @@ public class EditPlantActivity extends AppCompatActivity {
         int stockActual = plantaRecibida != null ? plantaRecibida.stock : getIntent().getIntExtra("stock", 0);
         int estadoActual = plantaRecibida != null ? plantaRecibida.estadoLogico : getIntent().getIntExtra("estado_logico", 1);
         int categoriaActual = plantaRecibida != null ? plantaRecibida.idCategoria : getIntent().getIntExtra("id_categoria", 1);
+        int idUsuarioActual = plantaRecibida != null ? plantaRecibida.idUsuario : getIntent().getIntExtra("id_usuario", 1);
         urlImagenActual = plantaRecibida != null ? plantaRecibida.urlImagen : getIntent().getStringExtra("url_imagen");
 
         imgPlant = findViewById(R.id.imgPlant);
@@ -74,10 +81,30 @@ public class EditPlantActivity extends AppCompatActivity {
         else if (estadoActual == 3) rgStatus.check(R.id.rbOutOfStock);
 
         btnUpdate.setOnClickListener(v -> {
+            String nombreNuevo = etCommonName.getText().toString().trim();
+            String cientificoNuevo = etScientificName.getText().toString().trim();
+
+            if (nombreNuevo.isEmpty()) {
+                Toast.makeText(this, "El nombre común no puede estar vacío", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
             int precioFinal = 0;
             int stockFinal = 0;
-            try { precioFinal = Integer.parseInt(etPrice.getText().toString().replace("$", "").replace(".", "").trim()); } catch (NumberFormatException ignored) {}
-            try { stockFinal = Integer.parseInt(etStock.getText().toString().replace("Unidades", "").trim()); } catch (NumberFormatException ignored) {}
+            try {
+                precioFinal = Integer.parseInt(etPrice.getText().toString().replace("$", "").replace(".", "").trim());
+            } catch (NumberFormatException ignored) {}
+            try {
+                stockFinal = Integer.parseInt(etStock.getText().toString().replace("Unidades", "").trim());
+            } catch (NumberFormatException ignored) {}
+
+            if (precioFinal <= 0) {
+                Toast.makeText(this, "El precio debe ser mayor a 0", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            btnUpdate.setEnabled(false);
+            btnUpdate.setText("Actualizando...");
 
             int nuevoEstado = 1;
             int checkedId = rgStatus.getCheckedRadioButtonId();
@@ -86,14 +113,14 @@ public class EditPlantActivity extends AppCompatActivity {
 
             Planta plantaActualizada = new Planta(
                     idPlanta,
-                    etCommonName.getText().toString().trim(),
-                    etScientificName.getText().toString().trim(),
+                    nombreNuevo,
+                    cientificoNuevo,
                     stockFinal,
                     precioFinal,
                     nuevoEstado,
                     urlImagenActual != null ? urlImagenActual : "",
                     spCategory.getSelectedItemPosition() + 1,
-                    1
+                    idUsuarioActual
             );
             plantaActualizada.firestoreId = firestoreId;
 
@@ -117,7 +144,7 @@ public class EditPlantActivity extends AppCompatActivity {
                             finish();
                         })
                         .addOnFailureListener(e -> {
-                            Toast.makeText(this, "Actualizada localmente", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, "Actualizada localmente (sin red)", Toast.LENGTH_SHORT).show();
                             finish();
                         });
             } else {

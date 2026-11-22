@@ -1,6 +1,13 @@
 package cl.almabotanica.app;
 
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.net.Uri;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -48,10 +55,42 @@ public class PlantAdapter extends RecyclerView.Adapter<PlantAdapter.PlantViewHol
     @Override
     public void onBindViewHolder(@NonNull PlantViewHolder holder, int position) {
         Planta planta = listaPlantas.get(position);
-        holder.tvName.setText(planta.nombreComun);
+
+        SpannableStringBuilder nombreCompleto = new SpannableStringBuilder(planta.nombreComun);
+        if (planta.nombreCientifico != null && !planta.nombreCientifico.trim().isEmpty()) {
+            int inicioCientifico = nombreCompleto.length();
+            nombreCompleto.append("\n").append(planta.nombreCientifico);
+            nombreCompleto.setSpan(new StyleSpan(Typeface.ITALIC), inicioCientifico, nombreCompleto.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            nombreCompleto.setSpan(new RelativeSizeSpan(0.82f), inicioCientifico, nombreCompleto.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            nombreCompleto.setSpan(new ForegroundColorSpan(Color.parseColor("#5A6B5A")), inicioCientifico, nombreCompleto.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        holder.tvName.setText(nombreCompleto);
 
         NumberFormat formatoCLP = NumberFormat.getCurrencyInstance(new Locale("es", "CL"));
-        holder.tvPrice.setText(formatoCLP.format(planta.precio));
+        String precioStr = formatoCLP.format(planta.precio);
+
+        String etiquetaEstado;
+        int colorEstado;
+        if (planta.estadoLogico == 2) {
+            etiquetaEstado = "\n● En Cuarentena";
+            colorEstado = Color.parseColor("#E65100");
+            holder.itemView.setAlpha(0.85f);
+        } else if (planta.estadoLogico == 1 && planta.stock > 0) {
+            etiquetaEstado = "\n● Disponible (" + planta.stock + ")";
+            colorEstado = Color.parseColor("#2E7D32");
+            holder.itemView.setAlpha(1.0f);
+        } else {
+            etiquetaEstado = "\n● Agotado";
+            colorEstado = Color.parseColor("#C62828");
+            holder.itemView.setAlpha(0.75f);
+        }
+
+        SpannableStringBuilder precioYEstado = new SpannableStringBuilder(precioStr + etiquetaEstado);
+        int inicioEstado = precioStr.length();
+        precioYEstado.setSpan(new RelativeSizeSpan(0.80f), inicioEstado, precioYEstado.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        precioYEstado.setSpan(new StyleSpan(Typeface.BOLD), inicioEstado, precioYEstado.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        precioYEstado.setSpan(new ForegroundColorSpan(colorEstado), inicioEstado, precioYEstado.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        holder.tvPrice.setText(precioYEstado);
 
         if (planta.urlImagen != null && !planta.urlImagen.isEmpty()) {
             try {
