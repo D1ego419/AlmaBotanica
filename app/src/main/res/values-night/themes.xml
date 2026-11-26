@@ -1,11 +1,14 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme (Force Light for botanical branding) -->
     <style name="Base.Theme.JardinDelAlmaApp" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/botanical_dark</item>
         <item name="colorAccent">@color/botanical_card</item>
         <item name="android:windowBackground">@color/botanical_bg</item>
         <item name="android:colorBackground">@color/botanical_bg</item>
+        <item name="android:statusBarColor">@color/botanical_bg</item>
+        <item name="android:navigationBarColor">@color/botanical_bg</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
     </style>
 
     <style name="Theme.JardinDelAlmaApp" parent="Base.Theme.JardinDelAlmaApp" />
