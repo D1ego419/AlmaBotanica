@@ -2,4 +2,7 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="botanical_bg">#E2F0D9</color>
+    <color name="botanical_dark">#2D3B2D</color>
+    <color name="botanical_card">#C5E3C8</color>
 </resources>

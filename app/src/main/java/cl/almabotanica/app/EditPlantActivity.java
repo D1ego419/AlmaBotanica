@@ -36,8 +36,6 @@ public class EditPlantActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_edit_plant);
 
-        DatabaseHelper db = new DatabaseHelper(this);
-
         Planta plantaRecibida = (Planta) getIntent().getSerializableExtra("planta");
         int idPlanta = plantaRecibida != null ? plantaRecibida.idPlanta : getIntent().getIntExtra("id_planta", 0);
         String firestoreId = plantaRecibida != null ? plantaRecibida.firestoreId : getIntent().getStringExtra("firestore_id");
@@ -124,32 +122,42 @@ public class EditPlantActivity extends AppCompatActivity {
             );
             plantaActualizada.firestoreId = firestoreId;
 
-            db.actualizarPlanta(plantaActualizada);
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("nombreComun", plantaActualizada.nombreComun);
+            updates.put("nombreCientifico", plantaActualizada.nombreCientifico);
+            updates.put("stock", plantaActualizada.stock);
+            updates.put("precio", plantaActualizada.precio);
+            updates.put("estadoLogico", plantaActualizada.estadoLogico);
+            updates.put("urlImagen", plantaActualizada.urlImagen);
+            updates.put("idCategoria", plantaActualizada.idCategoria);
 
             if (firestoreId != null && !firestoreId.isEmpty()) {
-                Map<String, Object> updates = new HashMap<>();
-                updates.put("nombreComun", plantaActualizada.nombreComun);
-                updates.put("nombreCientifico", plantaActualizada.nombreCientifico);
-                updates.put("stock", plantaActualizada.stock);
-                updates.put("precio", plantaActualizada.precio);
-                updates.put("estadoLogico", plantaActualizada.estadoLogico);
-                updates.put("urlImagen", plantaActualizada.urlImagen);
-                updates.put("idCategoria", plantaActualizada.idCategoria);
-
                 FirebaseFirestore.getInstance().collection("plantas")
                         .document(firestoreId)
                         .update(updates)
                         .addOnSuccessListener(unused -> {
-                            Toast.makeText(this, "Especie actualizada en nube y local", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, "Especie actualizada en Firestore", Toast.LENGTH_SHORT).show();
                             finish();
                         })
                         .addOnFailureListener(e -> {
-                            Toast.makeText(this, "Actualizada localmente (sin red)", Toast.LENGTH_SHORT).show();
-                            finish();
+                            btnUpdate.setEnabled(true);
+                            btnUpdate.setText("Actualizar");
+                            Toast.makeText(this, "Error al actualizar en Firestore", Toast.LENGTH_SHORT).show();
                         });
             } else {
-                Toast.makeText(this, "Especie actualizada", Toast.LENGTH_SHORT).show();
-                finish();
+                // Si no había docId, buscar por nombre o agregar como nuevo doc
+                FirebaseFirestore.getInstance().collection("plantas")
+                        .add(plantaActualizada)
+                        .addOnSuccessListener(docRef -> {
+                            docRef.update("firestoreId", docRef.getId());
+                            Toast.makeText(this, "Especie actualizada en Firestore", Toast.LENGTH_SHORT).show();
+                            finish();
+                        })
+                        .addOnFailureListener(e -> {
+                            btnUpdate.setEnabled(true);
+                            btnUpdate.setText("Actualizar");
+                            Toast.makeText(this, "Error al actualizar en Firestore", Toast.LENGTH_SHORT).show();
+                        });
             }
         });
     }

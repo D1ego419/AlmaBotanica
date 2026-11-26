@@ -24,7 +24,6 @@ import java.util.Map;
 
 public class PlantDetailActivity extends AppCompatActivity {
 
-    private DatabaseHelper db;
     private Planta planta;
     private TextView tvStock, tvStatus;
 
@@ -33,7 +32,6 @@ public class PlantDetailActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_plant_detail);
 
-        db = new DatabaseHelper(this);
         SharedPreferences prefs = getSharedPreferences("SesionAlmaBotanica", MODE_PRIVATE);
         int idRol = prefs.getInt("id_rol", 3);
 
@@ -108,14 +106,21 @@ public class PlantDetailActivity extends AppCompatActivity {
                     .setTitle("Confirmar Borrado Físico")
                     .setMessage("¿Eliminar definitivamente '" + planta.nombreComun + "' de la base de datos? Esta acción es irreversible.")
                     .setPositiveButton("Eliminar Definitivamente", (dialog, which) -> {
-                        db.eliminarPlantaFisicamente(planta.idPlanta, planta.firestoreId);
                         if (planta.firestoreId != null && !planta.firestoreId.isEmpty()) {
                             FirebaseFirestore.getInstance().collection("plantas")
                                     .document(planta.firestoreId)
-                                    .delete();
+                                    .delete()
+                                    .addOnSuccessListener(aVoid -> {
+                                        Toast.makeText(this, "Especie eliminada definitivamente", Toast.LENGTH_SHORT).show();
+                                        finish();
+                                    })
+                                    .addOnFailureListener(e ->
+                                            Toast.makeText(this, "Error al eliminar en Firestore", Toast.LENGTH_SHORT).show()
+                                    );
+                        } else {
+                            Toast.makeText(this, "Especie no tiene ID de Firestore", Toast.LENGTH_SHORT).show();
+                            finish();
                         }
-                        Toast.makeText(this, "Especie eliminada definitivamente", Toast.LENGTH_SHORT).show();
-                        finish();
                     })
                     .setNegativeButton("Cancelar", null)
                     .show();
@@ -148,7 +153,7 @@ public class PlantDetailActivity extends AppCompatActivity {
                         planta.estadoLogico = (nuevoStock <= 0) ? 3 : 1;
                     }
 
-                    sincronizarCambiosEnNubeYLocal("Existencias actualizadas a " + nuevoStock);
+                    sincronizarCambiosEnNube("Existencias actualizadas a " + nuevoStock);
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();
@@ -170,14 +175,13 @@ public class PlantDetailActivity extends AppCompatActivity {
                         return;
                     }
                     planta.estadoLogico = nuevoEstado;
-                    sincronizarCambiosEnNubeYLocal("Estado cambiado a: " + planta.getNombreEstado());
+                    sincronizarCambiosEnNube("Estado cambiado a: " + planta.getNombreEstado());
                 })
                 .show();
     }
 
-    private void sincronizarCambiosEnNubeYLocal(String mensajeExito) {
+    private void sincronizarCambiosEnNube(String mensajeExito) {
         actualizarVistaStockYEstado();
-        db.actualizarPlanta(planta);
 
         if (planta.firestoreId != null && !planta.firestoreId.isEmpty()) {
             Map<String, Object> updates = new HashMap<>();
@@ -191,7 +195,7 @@ public class PlantDetailActivity extends AppCompatActivity {
                             Toast.makeText(this, mensajeExito, Toast.LENGTH_SHORT).show()
                     );
         } else {
-            Toast.makeText(this, mensajeExito + " (Local)", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, mensajeExito, Toast.LENGTH_SHORT).show();
         }
     }
 }

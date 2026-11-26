@@ -12,7 +12,6 @@ import java.util.List;
 
 public class ReportInactivePlantsActivity extends AppCompatActivity {
 
-    private DatabaseHelper db;
     private InactivePlantAdapter adapter;
 
     @Override
@@ -20,7 +19,6 @@ public class ReportInactivePlantsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_report_inactive_plants);
 
-        db = new DatabaseHelper(this);
         RecyclerView rvInactive = findViewById(R.id.rvInactivePlants);
         rvInactive.setLayoutManager(new GridLayoutManager(this, 2));
 
@@ -35,25 +33,36 @@ public class ReportInactivePlantsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        adapter.actualizarLista(db.obtenerPlantas(false));
+        cargarPlantasInactivas();
+    }
 
+    private void cargarPlantasInactivas() {
         FirebaseFirestore.getInstance().collection("plantas")
-                .whereNotEqualTo("estadoLogico", 1)
                 .get()
                 .addOnSuccessListener(snapshots -> {
-                    if (!snapshots.isEmpty()) {
-                        List<Planta> inactivasCloud = new ArrayList<>();
+                    List<Planta> inactivasCloud = new ArrayList<>();
+                    if (snapshots != null && !snapshots.isEmpty()) {
                         for (DocumentSnapshot doc : snapshots.getDocuments()) {
                             Planta p = doc.toObject(Planta.class);
-                            if (p != null) {
-                                p.firestoreId = doc.getId();
+                            if (p == null) p = new Planta();
+                            p.firestoreId = doc.getId();
+
+                            if (doc.contains("nombreComun")) p.nombreComun = doc.getString("nombreComun");
+                            if (doc.contains("nombreCientifico")) p.nombreCientifico = doc.getString("nombreCientifico");
+                            if (doc.contains("stock") && doc.getLong("stock") != null) p.stock = doc.getLong("stock").intValue();
+                            if (doc.contains("precio") && doc.getLong("precio") != null) p.precio = doc.getLong("precio").intValue();
+                            if (doc.contains("estadoLogico") && doc.getLong("estadoLogico") != null) p.estadoLogico = doc.getLong("estadoLogico").intValue();
+                            if (doc.contains("urlImagen")) p.urlImagen = doc.getString("urlImagen");
+                            if (doc.contains("idCategoria") && doc.getLong("idCategoria") != null) p.idCategoria = doc.getLong("idCategoria").intValue();
+                            if (doc.contains("idUsuario") && doc.getLong("idUsuario") != null) p.idUsuario = doc.getLong("idUsuario").intValue();
+
+                            // Filtrar solo las inactivas (estadoLogico != 1 o stock <= 0)
+                            if (p.estadoLogico != 1 || p.stock <= 0) {
                                 inactivasCloud.add(p);
                             }
                         }
-                        if (!inactivasCloud.isEmpty()) {
-                            adapter.actualizarLista(inactivasCloud);
-                        }
                     }
+                    adapter.actualizarLista(inactivasCloud);
                 });
     }
 }

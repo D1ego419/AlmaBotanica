@@ -5,14 +5,12 @@ plugins {
 
 android {
     namespace = "cl.almabotanica.app"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "cl.almabotanica.app"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = 34
         versionCode = 1
         versionName = "1.0"
 

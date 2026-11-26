@@ -16,12 +16,10 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 public class CatalogActivity extends AppCompatActivity {
 
-    private DatabaseHelper db;
     private PlantAdapter adapter;
     private List<Planta> todasLasPlantas = new ArrayList<>();
     private ListenerRegistration firestoreListener;
@@ -30,8 +28,6 @@ public class CatalogActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_catalog);
-
-        db = new DatabaseHelper(this);
 
         RecyclerView rvPlants = findViewById(R.id.rvPlants);
         EditText etSearch = findViewById(R.id.etSearch);
@@ -97,21 +93,25 @@ public class CatalogActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        todasLasPlantas = db.obtenerPlantas(true);
-        adapter.actualizarLista(todasLasPlantas);
-
         firestoreListener = FirebaseFirestore.getInstance().collection("plantas")
-                .whereIn("estadoLogico", Arrays.asList(1, 2, 3))
                 .addSnapshotListener((snapshots, error) -> {
                     if (error != null || snapshots == null) return;
 
                     List<Planta> plantasCloud = new ArrayList<>();
                     for (DocumentSnapshot doc : snapshots.getDocuments()) {
                         Planta p = doc.toObject(Planta.class);
-                        if (p != null) {
-                            p.firestoreId = doc.getId();
-                            plantasCloud.add(p);
-                        }
+                        if (p == null) p = new Planta();
+                        p.firestoreId = doc.getId();
+                        if (doc.contains("nombreComun")) p.nombreComun = doc.getString("nombreComun");
+                        if (doc.contains("nombreCientifico")) p.nombreCientifico = doc.getString("nombreCientifico");
+                        if (doc.contains("stock") && doc.getLong("stock") != null) p.stock = doc.getLong("stock").intValue();
+                        if (doc.contains("precio") && doc.getLong("precio") != null) p.precio = doc.getLong("precio").intValue();
+                        if (doc.contains("estadoLogico") && doc.getLong("estadoLogico") != null) p.estadoLogico = doc.getLong("estadoLogico").intValue();
+                        if (doc.contains("urlImagen")) p.urlImagen = doc.getString("urlImagen");
+                        if (doc.contains("idCategoria") && doc.getLong("idCategoria") != null) p.idCategoria = doc.getLong("idCategoria").intValue();
+                        if (doc.contains("idUsuario") && doc.getLong("idUsuario") != null) p.idUsuario = doc.getLong("idUsuario").intValue();
+
+                        plantasCloud.add(p);
                     }
                     todasLasPlantas = plantasCloud;
                     adapter.actualizarLista(todasLasPlantas);

@@ -19,7 +19,6 @@ import java.util.Map;
 
 public class ManageUsersActivity extends AppCompatActivity {
 
-    private DatabaseHelper db;
     private FirebaseFirestore firestore;
     private EditText etUserRut, etUserName, etUserPassword;
     private Spinner spUserRole;
@@ -31,7 +30,6 @@ public class ManageUsersActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_manage_users);
 
-        db = new DatabaseHelper(this);
         firestore = FirebaseFirestore.getInstance();
 
         etUserRut = findViewById(R.id.etUserRut);
@@ -65,51 +63,49 @@ public class ManageUsersActivity extends AppCompatActivity {
         String rolStr = spUserRole.getSelectedItem().toString();
         int idRol = rolStr.equals("Administración") ? 1 : rolStr.equals("Área de Cultivo") ? 2 : 3;
 
-        Usuario nuevo = new Usuario(0, rut, nombre, pass, idRol);
-        db.insertarUsuario(nuevo);
-
         Map<String, Object> data = new HashMap<>();
         data.put("rut", rut);
         data.put("nombre", nombre);
         data.put("contrasena", pass);
+        data.put("idRol", idRol);
         data.put("id_rol", idRol);
         data.put("nombre_rol", rolStr);
         data.put("activo", true);
 
         firestore.collection("usuarios").document(rut).set(data)
-                .addOnSuccessListener(unused -> Toast.makeText(this, "Usuario guardado en nube y local", Toast.LENGTH_SHORT).show())
-                .addOnFailureListener(e -> Toast.makeText(this, "Usuario guardado localmente", Toast.LENGTH_SHORT).show());
-
-        etUserRut.setText("");
-        etUserName.setText("");
-        etUserPassword.setText("");
-        cargarUsuarios();
+                .addOnSuccessListener(unused -> {
+                    Toast.makeText(this, "Usuario guardado en Firestore", Toast.LENGTH_SHORT).show();
+                    etUserRut.setText("");
+                    etUserName.setText("");
+                    etUserPassword.setText("");
+                    cargarUsuarios();
+                })
+                .addOnFailureListener(e -> Toast.makeText(this, "Error al guardar en Firestore", Toast.LENGTH_SHORT).show());
     }
 
     private void cargarUsuarios() {
-        listaUsuarios.clear();
-        listaUsuarios.addAll(db.obtenerTodosLosUsuarios());
-        adapter.notifyDataSetChanged();
-
         firestore.collection("usuarios").get().addOnSuccessListener(snapshots -> {
-            if (!snapshots.isEmpty()) {
+            listaUsuarios.clear();
+            if (snapshots != null && !snapshots.isEmpty()) {
                 for (DocumentSnapshot doc : snapshots.getDocuments()) {
                     String rut = doc.getString("rut");
                     String nombre = doc.getString("nombre");
                     String pass = doc.getString("contrasena");
-                    Long rol = doc.getLong("id_rol");
+                    Long rolLong = doc.getLong("idRol");
+                    if (rolLong == null) rolLong = doc.getLong("id_rol");
                     Boolean activo = doc.getBoolean("activo");
                     if (rut != null && nombre != null) {
-                        Usuario u = new Usuario(0, rut, nombre, pass != null ? pass : "123456", rol != null ? rol.intValue() : 3);
+                        Usuario u = new Usuario(0, rut, nombre, pass != null ? pass : "123456", rolLong != null ? rolLong.intValue() : 3);
+                        u.firestoreId = doc.getId();
                         u.activo = activo == null || activo;
-                        db.insertarUsuario(u);
+                        listaUsuarios.add(u);
                     }
                 }
-                listaUsuarios.clear();
-                listaUsuarios.addAll(db.obtenerTodosLosUsuarios());
-                adapter.notifyDataSetChanged();
             }
-        });
+            adapter.notifyDataSetChanged();
+        }).addOnFailureListener(e ->
+                Toast.makeText(this, "Error al cargar usuarios de Firestore", Toast.LENGTH_SHORT).show()
+        );
     }
 
     private void mostrarOpciones(Usuario u) {
@@ -127,14 +123,16 @@ public class ManageUsersActivity extends AppCompatActivity {
                     else if (which == 2) u.idRol = 3;
                     else u.activo = !u.activo;
 
-                    db.actualizarUsuario(u);
                     Map<String, Object> updates = new HashMap<>();
+                    updates.put("idRol", u.idRol);
                     updates.put("id_rol", u.idRol);
                     updates.put("nombre_rol", u.getNombreRol());
                     updates.put("activo", u.activo);
-                    firestore.collection("usuarios").document(u.rut).update(updates);
-                    cargarUsuarios();
-                    Toast.makeText(this, "Usuario actualizado", Toast.LENGTH_SHORT).show();
+                    firestore.collection("usuarios").document(u.rut).update(updates)
+                            .addOnSuccessListener(aVoid -> {
+                                cargarUsuarios();
+                                Toast.makeText(this, "Usuario actualizado", Toast.LENGTH_SHORT).show();
+                            });
                 }).show();
     }
 

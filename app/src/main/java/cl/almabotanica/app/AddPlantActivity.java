@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
+import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.io.File;
 import java.io.IOException;
@@ -47,7 +48,6 @@ public class AddPlantActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_plant);
 
-        DatabaseHelper db = new DatabaseHelper(this);
         SharedPreferences prefs = getSharedPreferences("SesionAlmaBotanica", MODE_PRIVATE);
         int idUsuarioActual = prefs.getInt("id_usuario", 1);
 
@@ -104,6 +104,8 @@ public class AddPlantActivity extends AppCompatActivity {
             if (checkedId == R.id.rbQuarantine) estadoLogico = 2;
             else if (checkedId == R.id.rbOutOfStock || stock == 0) estadoLogico = 3;
 
+            DocumentReference docRef = FirebaseFirestore.getInstance().collection("plantas").document();
+
             Planta nuevaPlanta = new Planta(
                     0,
                     nombre,
@@ -115,27 +117,18 @@ public class AddPlantActivity extends AppCompatActivity {
                     spCategory.getSelectedItemPosition() + 1,
                     idUsuarioActual
             );
+            nuevaPlanta.firestoreId = docRef.getId();
 
-            long idGenerado = db.insertarPlanta(nuevaPlanta);
-            if (idGenerado > 0) {
-                nuevaPlanta.idPlanta = (int) idGenerado;
-                FirebaseFirestore.getInstance().collection("plantas")
-                        .add(nuevaPlanta)
-                        .addOnSuccessListener(docRef -> {
-                            db.actualizarFirestoreId((int) idGenerado, docRef.getId());
-                            docRef.update("firestoreId", docRef.getId());
-                            Toast.makeText(this, "Especie registrada en la nube y local", Toast.LENGTH_SHORT).show();
-                            finish();
-                        })
-                        .addOnFailureListener(e -> {
-                            Toast.makeText(this, "Guardado localmente (sin red)", Toast.LENGTH_SHORT).show();
-                            finish();
-                        });
-            } else {
-                btnSave.setEnabled(true);
-                btnSave.setText("Guardar");
-                Toast.makeText(this, "Error al guardar", Toast.LENGTH_SHORT).show();
-            }
+            docRef.set(nuevaPlanta)
+                    .addOnSuccessListener(aVoid -> {
+                        Toast.makeText(this, "Especie registrada exitosamente en la nube", Toast.LENGTH_SHORT).show();
+                        finish();
+                    })
+                    .addOnFailureListener(e -> {
+                        btnSave.setEnabled(true);
+                        btnSave.setText("Guardar");
+                        Toast.makeText(this, "Error al guardar en Firestore", Toast.LENGTH_SHORT).show();
+                    });
         });
     }
 
